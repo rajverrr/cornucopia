@@ -74,6 +74,22 @@ function validateDeckConfigs(decks: Partial<DeckConfig>[]): asserts decks is Dec
 }
 
 
+function compareNumericVersions(a: string, b: string): number | undefined {
+    const versionPattern = /^\d+(?:\.\d+)*$/;
+    if (!versionPattern.test(a) || !versionPattern.test(b)) return undefined;
+
+    const partsA = a.split('.').map(Number);
+    const partsB = b.split('.').map(Number);
+    const maxLength = Math.max(partsA.length, partsB.length);
+
+    for (let i = 0; i < maxLength; i++) {
+        const diff = (partsA[i] ?? 0) - (partsB[i] ?? 0);
+        if (diff !== 0) return diff;
+    }
+
+    return 0;
+}
+
 export class DeckConfigService {
     private static configs: DeckConfig[] | undefined;
 
@@ -138,7 +154,9 @@ export class DeckConfigService {
 
     public static hasCapecData(edition: string, version: string): boolean {
         const capec = DeckConfigService.getDeckConfig(edition)?.standards?.capec;
-        return capec !== undefined && parseFloat(version) >= parseFloat(capec.minVersion);
+        if (capec === undefined) return false;
+        const comparison = compareNumericVersions(version, capec.minVersion);
+        return comparison !== undefined && comparison >= 0;
     }
 
     public static clear(): void {

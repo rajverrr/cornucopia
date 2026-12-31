@@ -396,6 +396,39 @@ decks:
         it('should return false for an edition without a standards.capec block', () => {
             expect(DeckConfigService.hasCapecData('dbd', '1.0')).toBe(false);
         });
+
+        it('should compare multi-digit minor versions numerically instead of via parseFloat', () => {
+            deckYaml.value = MOCK_DECKS_YAML.replace('minVersion: "3.0"', 'minVersion: "3.2"');
+            DeckConfigService.clear();
+
+            expect(DeckConfigService.hasCapecData('webapp', '3.10')).toBe(true);
+            expect(DeckConfigService.hasCapecData('webapp', '3.1')).toBe(false);
+        });
+
+        it('should compare patch versions numerically instead of truncating at the second dot', () => {
+            deckYaml.value = MOCK_DECKS_YAML.replace('minVersion: "3.0"', 'minVersion: "3.0.1"');
+            DeckConfigService.clear();
+
+            expect(DeckConfigService.hasCapecData('webapp', '3.0.0')).toBe(false);
+            expect(DeckConfigService.hasCapecData('webapp', '3.0')).toBe(false);
+            expect(DeckConfigService.hasCapecData('webapp', '3.0.1')).toBe(true);
+            expect(DeckConfigService.hasCapecData('webapp', '3.0.10')).toBe(true);
+        });
+
+        it('should treat trailing .0 segments as equal and reject invalid version strings', () => {
+            expect(DeckConfigService.hasCapecData('webapp', '3.0.0')).toBe(true);
+            expect(DeckConfigService.hasCapecData('webapp', '3')).toBe(true);
+            expect(DeckConfigService.hasCapecData('webapp', '3.0-beta')).toBe(false);
+            expect(DeckConfigService.hasCapecData('webapp', '')).toBe(false);
+            expect(DeckConfigService.hasCapecData('webapp', 'invalid')).toBe(false);
+        });
+
+        it('should return false when minVersion itself is not a valid numeric version', () => {
+            deckYaml.value = MOCK_DECKS_YAML.replace('minVersion: "3.0"', 'minVersion: "invalid"');
+            DeckConfigService.clear();
+
+            expect(DeckConfigService.hasCapecData('webapp', '3.0')).toBe(false);
+        });
     });
 
     describe('clear', () => {
